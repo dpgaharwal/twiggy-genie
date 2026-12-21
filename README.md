@@ -31,7 +31,7 @@ curl -s -X POST http://localhost:8080/api/eval/token \
 # {"token":"...","user_id":"..."}
 ```
 
-Tests: `pytest -q` (11 tests, no network needed).
+Tests: `pytest -q` (16 tests, no network needed).
 
 The Genie UI is React and Vite. `cd web && npm install && npm run dev` runs it with a proxy to the
 API; `npm run build` writes `web/dist`, which the Dockerfile copies into `app/static` and FastAPI
