@@ -157,6 +157,17 @@ export default function App() {
               {profile?.city || 'Bengaluru'}
             </span>
             <button
+              onClick={() => setShowCart(true)}
+              className="flex items-center gap-1.5 rounded-full border border-ink-700 px-3 py-1 text-[11.5px] text-mist-300 transition hover:border-flame-500/50 hover:text-mist-100 lg:hidden"
+            >
+              Cart
+              {count > 0 && (
+                <span className="grid h-4 min-w-4 place-items-center rounded-full bg-flame-500 px-1 text-[10px] font-semibold text-white">
+                  {count}
+                </span>
+              )}
+            </button>
+            <button
               onClick={reset}
               className="rounded-full border border-ink-700 px-3 py-1 text-[11.5px] text-mist-400 transition hover:border-flame-500/50 hover:text-mist-100"
             >
@@ -220,18 +231,6 @@ export default function App() {
           </div>
         </aside>
       </main>
-
-      <button
-        onClick={() => setShowCart(true)}
-        className="fixed bottom-24 right-5 z-30 flex items-center gap-2 rounded-full border border-ink-700 bg-ink-850/95 px-4 py-2.5 text-[12.5px] text-mist-200 shadow-2xl backdrop-blur-xl lg:hidden"
-      >
-        Cart
-        {count > 0 && (
-          <span className="grid h-5 min-w-5 place-items-center rounded-full bg-flame-500 px-1 text-[11px] font-semibold text-white">
-            {count}
-          </span>
-        )}
-      </button>
 
       <AnimatePresence>
         {showCart && (

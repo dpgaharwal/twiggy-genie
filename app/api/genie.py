@@ -5,7 +5,6 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from ..agent.genie import run_turn
 from ..db import get_db
 from ..models import User
 from ..security import current_user
@@ -35,6 +34,9 @@ async def chat(
     base_url = f"{proto}://{host}"
 
     async def events():
+        # Imported here so the API boots fast; the agent is only needed when someone chats.
+        from ..agent.genie import run_turn
+
         try:
             async for event in run_turn(body.message, body.history, token, base_url):
                 yield f"data: {json.dumps(event)}\n\n"
