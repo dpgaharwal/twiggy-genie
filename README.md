@@ -105,6 +105,7 @@ python scripts/smoke_mcp.py http://localhost:8080
 | POST | `/api/orders` | place with a confirmation id |
 | GET | `/api/orders/{id}` | status and history |
 | POST | `/api/orders/{id}/cancel` | cancel before it leaves the restaurant |
+| POST | `/api/genie/chat` | the Genie agent, server-sent events |
 
 ## Environment
 

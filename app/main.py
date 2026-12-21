@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .api import auth, cart, eval_token, orders, restaurants
+from .api import auth, cart, eval_token, genie, orders, restaurants
 from .db import Base, engine
 from .mcp.server import mcp, mcp_app
 from .seed import seed_if_empty
@@ -53,6 +53,7 @@ app.include_router(eval_token.router)
 app.include_router(restaurants.router)
 app.include_router(cart.router)
 app.include_router(orders.router)
+app.include_router(genie.router)
 
 # The MCP server lives at /mcp, on the same process and the same database.
 app.mount("/mcp", mcp_app())

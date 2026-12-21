@@ -15,6 +15,7 @@ def list_restaurants(
     city: str | None = None,
     cuisine: str | None = None,
     veg_only: bool = False,
+    min_spice: int | None = None,
     max_price: int | None = None,
     min_rating: float | None = None,
     max_eta: int | None = None,
@@ -31,6 +32,7 @@ def list_restaurants(
             city=city or user.city,
             cuisine=cuisine,
             veg_only=veg_only,
+            min_spice=min_spice,
             max_price=max_price,
             min_rating=min_rating,
             max_eta=max_eta,
@@ -53,6 +55,7 @@ def get_restaurant(restaurant_id: str, db: Session = Depends(get_db), user: User
 def get_menu(
     restaurant_id: str,
     veg_only: bool = False,
+    min_spice: int | None = None,
     max_price: int | None = None,
     db: Session = Depends(get_db),
     user: User = Depends(current_user),

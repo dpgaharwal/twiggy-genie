@@ -9,7 +9,7 @@ from ..services import cart as cart_service
 from ..services import confirmations as confirmation_service
 from ..services import orders as order_service
 from ..services.guardrails import check_dish
-from ..services.search import search_restaurants
+from ..services.search import search_restaurants as search_service
 
 
 def _session() -> Session:
@@ -28,6 +28,7 @@ def register(mcp) -> None:
     def search_restaurants(
         cuisine: str | None = None,
         veg_only: bool = False,
+        min_spice: int | None = None,
         max_price: int | None = None,
         min_rating: float | None = None,
         max_eta: int | None = None,
@@ -39,6 +40,7 @@ def register(mcp) -> None:
         Args:
             cuisine: filter by cuisine, for example "South Indian" or "Biryani".
             veg_only: only restaurants that serve vegetarian dishes.
+            min_spice: only restaurants with a dish at or above this spice level, 1 to 5.
             max_price: highest dish price in rupees.
             min_rating: minimum restaurant rating.
             max_eta: maximum delivery time in minutes.
@@ -48,12 +50,13 @@ def register(mcp) -> None:
         db = _session()
         try:
             user = current_user(db)
-            rows = search_restaurants(
+            rows = search_service(
                 db,
                 user=user,
                 city=user.city,
                 cuisine=cuisine,
                 veg_only=veg_only,
+                min_spice=min_spice,
                 max_price=max_price,
                 min_rating=min_rating,
                 max_eta=max_eta,

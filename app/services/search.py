@@ -61,6 +61,7 @@ def search_restaurants(
     city: str | None = None,
     cuisine: str | None = None,
     veg_only: bool = False,
+    min_spice: int | None = None,
     max_price: int | None = None,
     min_rating: float | None = None,
     max_eta: int | None = None,
@@ -93,10 +94,12 @@ def search_restaurants(
         dish_q = db.query(Dish).filter(Dish.restaurant_id == restaurant.id)
         if veg_only:
             dish_q = dish_q.filter(Dish.veg_type == "veg")
+        if min_spice is not None:
+            dish_q = dish_q.filter(Dish.spice_level >= min_spice)
         if max_price is not None:
             dish_q = dish_q.filter(Dish.price <= max_price)
         dishes = dish_q.all()
-        if (veg_only or max_price is not None) and not dishes:
+        if (veg_only or max_price is not None or min_spice is not None) and not dishes:
             continue
         prep = min((d.prep_minutes for d in dishes), default=20)
         payload = restaurant_payload(db, restaurant, user, prep, origin)
