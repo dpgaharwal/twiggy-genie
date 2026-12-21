@@ -59,6 +59,16 @@ app.include_router(genie.router)
 app.mount("/mcp", mcp_app())
 
 
+@app.get("/")
+def root():
+    return {
+        "service": "twiggy-commerce",
+        "docs": "/docs",
+        "health": "/health",
+        "mcp": "/mcp",
+    }
+
+
 @app.get("/health")
 @app.get("/healthz")
 def healthz():
