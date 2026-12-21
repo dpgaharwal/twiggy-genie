@@ -174,12 +174,14 @@ export default function App() {
             className="flex-1 space-y-5 overflow-y-auto no-scrollbar pb-2"
             style={{ maxHeight: 'calc(100vh - 220px)' }}
           >
-            <AnimatePresence initial={false}>
-              {messages.map((message) => (
-                <ChatMessage key={message.id} message={message} />
-              ))}
-            </AnimatePresence>
-            <div ref={anchor} />
+            <div className="mx-auto w-full max-w-[720px] space-y-5">
+              <AnimatePresence initial={false}>
+                {messages.map((message) => (
+                  <ChatMessage key={message.id} message={message} />
+                ))}
+              </AnimatePresence>
+              <div ref={anchor} />
+            </div>
           </div>
 
           {!atBottom && (
@@ -207,7 +209,9 @@ export default function App() {
             )}
           </AnimatePresence>
 
-          <Composer onSend={send} busy={busy} />
+          <div className="mx-auto w-full max-w-[720px]">
+            <Composer onSend={send} busy={busy} />
+          </div>
         </section>
 
         <aside className="hidden lg:block">

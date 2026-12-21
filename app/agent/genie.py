@@ -1,5 +1,6 @@
 """Genie: the web agent. It talks to the same MCP tools the API exposes."""
 
+import asyncio
 import json
 import os
 from typing import AsyncIterator
@@ -116,6 +117,21 @@ async def run_turn(message: str, history: list[dict], token: str, base_url: str)
     contents.append({"role": "user", "parts": [{"text": message}]})
     mcp_url = base_url.rstrip("/") + "/mcp"
 
+    last_error: Exception | None = None
+    for attempt in range(2):
+        try:
+            async for event in _run_with_session(mcp_url, token, contents, api_key):
+                yield event
+            return
+        except Exception as exc:  # a cold instance can drop the first self-call
+            last_error = exc
+            if attempt == 0:
+                await asyncio.sleep(1.5)
+                continue
+    raise last_error if last_error else RuntimeError("the agent could not reach its tools")
+
+
+async def _run_with_session(mcp_url: str, token: str, contents: list[dict], api_key: str) -> AsyncIterator[dict]:
     async with streamablehttp_client(mcp_url, headers={"Authorization": f"Bearer {token}"}) as (read, write, _):
         async with ClientSession(read, write) as session:
             await session.initialize()

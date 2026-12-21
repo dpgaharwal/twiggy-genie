@@ -24,12 +24,12 @@ export default function StartScreen({ onStart, busy, error }) {
   }
 
   return (
-    <div className="grid min-h-full place-items-center px-5 py-10">
+    <div className="mx-auto grid min-h-full w-full max-w-[1040px] items-center gap-10 px-6 py-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-20">
       <motion.div
         initial={{ opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ type: 'spring', stiffness: 200, damping: 26 }}
-        className="w-full max-w-[460px]"
+        className="order-2 w-full lg:order-1"
       >
         <div className="mb-7 flex items-center gap-3">
           <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-flame-400 to-flame-600 text-[18px] font-bold text-white shadow-[0_16px_32px_-18px_rgba(255,90,31,1)]">
@@ -41,16 +41,36 @@ export default function StartScreen({ onStart, busy, error }) {
           </div>
         </div>
 
-        <h2 className="text-[30px] leading-[1.1] font-semibold tracking-[-0.02em]">
+        <h2 className="text-[44px] leading-[1.03] font-semibold tracking-[-0.03em] lg:text-[54px]">
           Order food by
           <br />
-          talking to it.
+          <span className="text-flame-500">talking to it.</span>
         </h2>
-        <p className="mt-3 max-w-[38ch] text-[14px] leading-relaxed text-mist-400">
+        <p className="mt-5 max-w-[42ch] text-[15px] leading-relaxed text-mist-400">
           Genie searches Twiggy, respects your diet and allergens, and places the order only after you
-          confirm. Set your profile once and start.
+          confirm.
         </p>
 
+        <ul className="mt-8 hidden space-y-3 lg:block">
+          {[
+            'Same tools any AI assistant gets, over MCP',
+            'Allergen and diet checks run in code, not in a prompt',
+            'Nothing is ordered without a confirmation id',
+          ].map((line) => (
+            <li key={line} className="flex items-center gap-3 text-[13px] text-mist-400">
+              <span className="h-1.5 w-1.5 rounded-full bg-flame-500" />
+              {line}
+            </li>
+          ))}
+        </ul>
+      </motion.div>
+
+      <motion.div
+        initial={{ opacity: 0, y: 18 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ type: 'spring', stiffness: 200, damping: 26, delay: 0.05 }}
+        className="order-1 w-full lg:order-2"
+      >
         <form onSubmit={submit} className="mt-7 rounded-3xl border border-ink-700/80 bg-ink-850/80 p-5 backdrop-blur-xl">
           <label className="text-[11px] uppercase tracking-[0.14em] text-mist-500">Diet</label>
           <div className="mt-2 flex flex-wrap gap-2">
