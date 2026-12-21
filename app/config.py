@@ -16,6 +16,8 @@ class Settings:
         self.max_order_total = int(os.getenv("MAX_ORDER_TOTAL", "2000"))
         self.gemini_api_key = os.getenv("GEMINI_API_KEY", "")
         self.default_city = os.getenv("DEFAULT_CITY", "Bengaluru")
+        # Opening hours are display info. The dataset's is_open flag decides what can be ordered.
+        self.enforce_open_hours = os.getenv("ENFORCE_OPEN_HOURS", "false").lower() == "true"
 
     @property
     def is_sqlite(self) -> bool:

@@ -14,6 +14,19 @@ from .prompts import SYSTEM_PROMPT
 
 MAX_STEPS = 6
 
+
+def trim_contents(contents: list[dict], keep: int = 8) -> list[dict]:
+    """Keep recent turns, but never start in the middle of a tool exchange.
+
+    Gemini rejects a function response that does not follow its function call, so the
+    window has to start at a plain user message.
+    """
+    window = contents[-keep:]
+    for index, part in enumerate(window):
+        if part.get("role") == "user" and any("text" in piece for piece in part.get("parts", [])):
+            return window[index:]
+    return [part for part in window if part.get("role") == "user"][-1:] or window
+
 TOOL_SPECS = [
     {
         "name": "search_restaurants",
@@ -23,6 +36,7 @@ TOOL_SPECS = [
             "properties": {
                 "cuisine": {"type": "string", "description": "cuisine filter, e.g. Biryani"},
                 "veg_only": {"type": "boolean"},
+                "jain_only": {"type": "boolean", "description": "only Jain-friendly dishes"},
                 "min_spice": {"type": "integer", "description": "only places with a dish at least this spicy, 1 to 5"},
                 "max_price": {"type": "integer", "description": "highest dish price in rupees"},
                 "min_rating": {"type": "number"},
@@ -39,6 +53,7 @@ TOOL_SPECS = [
             "properties": {
                 "restaurant_id": {"type": "string"},
                 "veg_only": {"type": "boolean"},
+                "jain_only": {"type": "boolean", "description": "only Jain-friendly dishes"},
                 "max_price": {"type": "integer"},
             },
             "required": ["restaurant_id"],
@@ -64,7 +79,13 @@ TOOL_SPECS = [
         "description": "Place the order. Needs the confirmation id from preview_order and the user's explicit yes.",
         "parameters": {
             "type": "object",
-            "properties": {"confirmation_id": {"type": "string"}},
+            "properties": {
+                "confirmation_id": {"type": "string"},
+                "confirm_high_value": {
+                    "type": "boolean",
+                    "description": "true only when the user agreed to a total above Rs 2000",
+                },
+            },
             "required": ["confirmation_id"],
         },
     },
@@ -146,10 +167,11 @@ async def _run_with_session(mcp_url: str, token: str, contents: list[dict], api_
                 calls: list[dict] = []
                 text_parts: list[str] = []
                 model_used = MODEL
+                usage = {"prompt": 0, "output": 0, "total": 0}
                 failure = None
                 for attempt_model in (MODEL, MODEL, FALLBACK_MODEL):
                     try:
-                        async for text, call in stream_generate(api_key, payload, model=attempt_model):
+                        async for text, call in stream_generate(api_key, payload, model=attempt_model, usage=usage):
                             if text:
                                 text_parts.append(text)
                                 yield {"type": "token", "text": text}
@@ -167,7 +189,13 @@ async def _run_with_session(mcp_url: str, token: str, contents: list[dict], api_
 
                 if not calls:
                     contents.append({"role": "model", "parts": [{"text": "".join(text_parts)}]})
-                    yield {"type": "done", "contents": contents[-6:], "model": model_used}
+                    yield {
+                        "type": "done",
+                        "contents": trim_contents(contents),
+                        "model": model_used,
+                        "usage": usage,
+                        "tool_calls": sum(1 for part in contents if isinstance(part, dict) and part.get("role") == "model"),
+                    }
                     return
 
                 model_parts: list[dict] = []

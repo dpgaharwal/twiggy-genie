@@ -15,6 +15,7 @@ def list_restaurants(
     city: str | None = None,
     cuisine: str | None = None,
     veg_only: bool = False,
+    jain_only: bool = False,
     min_spice: int | None = None,
     max_price: int | None = None,
     min_rating: float | None = None,
@@ -32,6 +33,7 @@ def list_restaurants(
             city=city or user.city,
             cuisine=cuisine,
             veg_only=veg_only,
+            jain_only=jain_only,
             min_spice=min_spice,
             max_price=max_price,
             min_rating=min_rating,
@@ -55,6 +57,7 @@ def get_restaurant(restaurant_id: str, db: Session = Depends(get_db), user: User
 def get_menu(
     restaurant_id: str,
     veg_only: bool = False,
+    jain_only: bool = False,
     min_spice: int | None = None,
     max_price: int | None = None,
     db: Session = Depends(get_db),
@@ -66,6 +69,8 @@ def get_menu(
     query = db.query(Dish).filter(Dish.restaurant_id == restaurant_id)
     if veg_only:
         query = query.filter(Dish.veg_type == "veg")
+    if jain_only:
+        query = query.filter(Dish.jain_friendly.is_(True))
     if max_price is not None:
         query = query.filter(Dish.price <= max_price)
     dishes = []

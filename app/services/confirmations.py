@@ -41,15 +41,18 @@ def build_preview(db: Session, user: User, cart: Cart) -> dict:
     distance = haversine_km(restaurant.lat, restaurant.lng, user.lat, user.lng)
     prep = max(item.dish.prep_minutes for item in cart.items)
     subtotal = cart_total(cart)
+    total = subtotal + DELIVERY_FEE
     return {
         "restaurant_id": restaurant.id,
         "restaurant_name": restaurant.name,
         "items": cart_lines(cart),
         "subtotal": subtotal,
         "delivery_fee": DELIVERY_FEE,
-        "total": subtotal + DELIVERY_FEE,
+        "total": total,
         "eta_minutes": delivery_eta(prep, distance),
         "distance_km": round(distance, 2),
+        "over_budget": total > int(user.budget or 0),
+        "requires_second_confirmation": total > settings.max_order_total,
     }
 
 

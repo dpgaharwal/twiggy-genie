@@ -11,12 +11,6 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app.main import app  # noqa: E402
 
 
-@pytest.fixture(scope="module")
-def c():
-    with TestClient(app) as client:
-        yield client
-
-
 def token_for(c: TestClient, diet="veg", allergens=("peanut",), city="Bengaluru", budget=500):
     response = c.post(
         "/api/eval/token",

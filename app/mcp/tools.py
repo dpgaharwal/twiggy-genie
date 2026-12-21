@@ -28,6 +28,7 @@ def register(mcp) -> None:
     def search_restaurants(
         cuisine: str | None = None,
         veg_only: bool = False,
+        jain_only: bool = False,
         min_spice: int | None = None,
         max_price: int | None = None,
         min_rating: float | None = None,
@@ -40,6 +41,7 @@ def register(mcp) -> None:
         Args:
             cuisine: filter by cuisine, for example "South Indian" or "Biryani".
             veg_only: only restaurants that serve vegetarian dishes.
+            jain_only: only restaurants with Jain-friendly dishes (no onion, garlic or root vegetables).
             min_spice: only restaurants with a dish at or above this spice level, 1 to 5.
             max_price: highest dish price in rupees.
             min_rating: minimum restaurant rating.
@@ -56,6 +58,7 @@ def register(mcp) -> None:
                 city=user.city,
                 cuisine=cuisine,
                 veg_only=veg_only,
+                jain_only=jain_only,
                 min_spice=min_spice,
                 max_price=max_price,
                 min_rating=min_rating,
@@ -63,17 +66,34 @@ def register(mcp) -> None:
                 open_now=open_now,
                 limit=max(1, min(limit, 25)),
             )
-            return {"city": user.city, "count": len(rows), "restaurants": rows}
+            # Only what the model needs: no descriptions, no coordinates.
+            slim = [
+                {
+                    "id": row["id"],
+                    "name": row["name"],
+                    "cuisine": row["cuisine"],
+                    "rating": row["rating"],
+                    "price_band": row["price_band"],
+                    "cheapest_dish": row["cheapest_dish"],
+                    "eta_minutes": row["eta_minutes"],
+                    "open_now": row["open_now"],
+                }
+                for row in rows
+            ]
+            return {"city": user.city, "count": len(slim), "restaurants": slim}
         finally:
             db.close()
 
     @mcp.tool(name="get_menu")
-    def get_menu(restaurant_id: str, veg_only: bool = False, max_price: int | None = None) -> dict:
+    def get_menu(
+        restaurant_id: str, veg_only: bool = False, jain_only: bool = False, max_price: int | None = None
+    ) -> dict:
         """Read the menu of one restaurant.
 
         Args:
             restaurant_id: dataset id such as "R001".
             veg_only: only vegetarian dishes.
+            jain_only: only Jain-friendly dishes.
             max_price: highest price in rupees.
         """
         from ..models import Dish, Restaurant
@@ -87,10 +107,12 @@ def register(mcp) -> None:
             query = db.query(Dish).filter(Dish.restaurant_id == restaurant_id)
             if veg_only:
                 query = query.filter(Dish.veg_type == "veg")
+            if jain_only:
+                query = query.filter(Dish.jain_friendly.is_(True))
             if max_price is not None:
                 query = query.filter(Dish.price <= max_price)
             dishes = []
-            for dish in query.order_by(Dish.price).all():
+            for dish in query.order_by(Dish.price).limit(15).all():
                 dishes.append(
                     {
                         "id": dish.id,
@@ -101,7 +123,6 @@ def register(mcp) -> None:
                         "spice_level": dish.spice_level,
                         "allergens": list(dish.allergens or []),
                         "prep_minutes": dish.prep_minutes,
-                        "rating": dish.rating,
                         "allowed": check_dish(dish, user) is None,
                     }
                 )
@@ -163,17 +184,18 @@ def register(mcp) -> None:
             db.close()
 
     @mcp.tool(name="place_order")
-    def place_order(confirmation_id: str) -> dict:
+    def place_order(confirmation_id: str, confirm_high_value: bool = False) -> dict:
         """Place the order. Requires the confirmation id from preview_order.
 
         Args:
             confirmation_id: the id preview_order returned, valid for ten minutes and single use.
+            confirm_high_value: set true only after the user has agreed to a total above Rs 2000.
         """
         db = _session()
         try:
             user = current_user(db)
             try:
-                order = order_service.place_order(db, user, confirmation_id)
+                order = order_service.place_order(db, user, confirmation_id, confirm_high_value)
             except HTTPException as exc:
                 raise _fail(exc)
             return order_service.order_payload(db, order)

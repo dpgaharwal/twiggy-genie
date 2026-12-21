@@ -54,3 +54,4 @@ class UpdateItemRequest(BaseModel):
 
 class PlaceOrderRequest(BaseModel):
     confirmation_id: str
+    confirm_high_value: bool = False

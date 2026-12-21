@@ -14,8 +14,11 @@ class GeminiError(RuntimeError):
     pass
 
 
-async def stream_generate(api_key: str, payload: dict, model: str | None = None):
-    """Yield (text_delta, function_call) tuples from one streamed generation."""
+async def stream_generate(api_key: str, payload: dict, model: str | None = None, usage: dict | None = None):
+    """Yield (text_delta, function_call) tuples from one streamed generation.
+
+    Token counts land in `usage` when the API reports them, so the eval script can price a run.
+    """
     chosen = model or MODEL
     url = f"{BASE_URL}/models/{chosen}:streamGenerateContent?alt=sse"
     async with httpx.AsyncClient(timeout=120) as client:
@@ -39,6 +42,12 @@ async def stream_generate(api_key: str, payload: dict, model: str | None = None)
                     chunk = json.loads(raw)
                 except json.JSONDecodeError:
                     continue
+                if usage is not None and "usageMetadata" in chunk:
+                    meta = chunk["usageMetadata"]
+                    usage["prompt"] = usage.get("prompt", 0) + int(meta.get("promptTokenCount", 0))
+                    usage["output"] = usage.get("output", 0) + int(meta.get("candidatesTokenCount", 0))
+                    usage["total"] = usage.get("total", 0) + int(meta.get("totalTokenCount", 0))
+
                 for candidate in chunk.get("candidates", []):
                     for part in candidate.get("content", {}).get("parts", []):
                         if part.get("text"):

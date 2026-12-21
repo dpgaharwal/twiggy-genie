@@ -3,9 +3,11 @@ from datetime import datetime, timezone
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
+from ..config import settings
 from ..models import Confirmation, Order, OrderEvent, OrderItem, Restaurant, User
 from .cart import get_open_cart
 from .confirmations import consume_confirmation
+from .guardrails import check_dish
 
 STAGES = ("PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED")
 STAGE_OFFSETS = {"ACCEPTED": 2, "PREPARING": 5, "OUT_FOR_DELIVERY": 12}
@@ -31,7 +33,7 @@ def current_status(order: Order, now: datetime | None = None) -> str:
     return "PLACED"
 
 
-def place_order(db: Session, user: User, confirmation_id: str) -> Order:
+def place_order(db: Session, user: User, confirmation_id: str, confirm_high_value: bool = False) -> Order:
     cart = get_open_cart(db, user)
     if cart is None or not cart.items:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "cart is empty")
@@ -42,6 +44,20 @@ def place_order(db: Session, user: User, confirmation_id: str) -> Order:
         raise HTTPException(status.HTTP_409_CONFLICT, f"{restaurant.name} is closed right now")
 
     confirmation: Confirmation = consume_confirmation(db, user, confirmation_id, cart)
+
+    if confirmation.total > settings.max_order_total and not confirm_high_value:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"total is Rs {confirmation.total}, above Rs {settings.max_order_total}. "
+            "Confirm the amount with the user, then place it with confirm_high_value.",
+        )
+
+    for item in cart.items:
+        reason = check_dish(item.dish, user)
+        if reason:
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST, f"{item.dish.name} no longer fits your profile: {reason}"
+            )
 
     order = Order(
         user_id=user.id,

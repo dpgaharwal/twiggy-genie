@@ -105,6 +105,9 @@ def cart_payload(db: Session, cart: Cart | None) -> dict:
             "price": item.dish.price,
             "quantity": item.quantity,
             "line_total": item.dish.price * item.quantity,
+            "veg_type": item.dish.veg_type,
+            "jain_friendly": item.dish.jain_friendly,
+            "allergens": list(item.dish.allergens or []),
         }
         for item in cart.items
     ]

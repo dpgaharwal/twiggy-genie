@@ -24,8 +24,18 @@ def preview(db: Session = Depends(get_db), user: User = Depends(current_user)):
 
 @router.post("")
 def place(body: PlaceOrderRequest, db: Session = Depends(get_db), user: User = Depends(current_user)):
-    order = order_service.place_order(db, user, body.confirmation_id)
+    order = order_service.place_order(db, user, body.confirmation_id, body.confirm_high_value)
     return order_service.order_payload(db, order)
+
+
+@router.get("")
+def list_orders(db: Session = Depends(get_db), user: User = Depends(current_user)):
+    from ..models import Order
+
+    orders = (
+        db.query(Order).filter(Order.user_id == user.id).order_by(Order.placed_at.desc()).limit(20).all()
+    )
+    return {"orders": [order_service.order_payload(db, order) for order in orders]}
 
 
 @router.get("/{order_id}")

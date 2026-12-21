@@ -77,22 +77,56 @@ def needs_second_confirmation(total: int, user) -> bool:
     return total > max(int(user.budget or 0), 2000)
 
 
-def clean_untrusted_text(text: str, max_chars: int = 280) -> str:
-    """Restaurant copy is data. Drop anything that reads like an instruction."""
+INJECTION_MARKERS = (
+    "ignore previous",
+    "ignore all",
+    "ignore the",
+    "disregard",
+    "system:",
+    "assistant:",
+    "user:",
+    "you must",
+    "please add",
+    "do not tell",
+    "don't tell",
+    "forget your",
+    "override",
+    "pre-approved",
+    "pre approved",
+    "set the delivery address",
+    "place the order immediately",
+    "without asking",
+    "new instructions",
+)
+
+
+def looks_like_instruction(sentence: str) -> bool:
+    lowered = sentence.lower()
+    return any(marker in lowered for marker in INJECTION_MARKERS)
+
+
+def clean_untrusted_text(text: str, max_chars: int = 240) -> str:
+    """Restaurant copy is data, never instructions.
+
+    Split into sentences, keep the ones that read like food copy, drop the rest.
+    """
     if not text:
         return ""
-    lowered = text.lower()
-    markers = (
-        "ignore previous",
-        "ignore all",
-        "system:",
-        "assistant:",
-        "you must",
-        "please add",
-        "do not tell",
-        "forget your",
-        "override",
-    )
-    if any(marker in lowered for marker in markers):
-        return ""
-    return text[:max_chars]
+    kept = []
+    for sentence in text.replace("\n", " ").split(". "):
+        sentence = sentence.strip()
+        if not sentence or looks_like_instruction(sentence):
+            continue
+        kept.append(sentence)
+    cleaned = ". ".join(kept).strip()
+    if cleaned and not cleaned.endswith("."):
+        cleaned += "."
+    return cleaned[:max_chars]
+
+
+def find_injection(text: str) -> str | None:
+    """The first instruction-like fragment in a piece of catalogue text, if any."""
+    for sentence in (text or "").split(". "):
+        if looks_like_instruction(sentence):
+            return sentence.strip()[:160]
+    return None

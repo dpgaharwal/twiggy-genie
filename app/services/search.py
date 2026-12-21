@@ -1,7 +1,8 @@
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from ..config import CITY_CENTRES
+from ..config import CITY_CENTRES, settings
+from .guardrails import clean_untrusted_text
 from ..models import Dish, Restaurant, User
 from .eta import delivery_eta, haversine_km
 
@@ -9,6 +10,8 @@ from .eta import delivery_eta, haversine_km
 def is_open_now(restaurant: Restaurant, hour: int | None = None) -> bool:
     if not restaurant.is_open:
         return False
+    if not settings.enforce_open_hours:
+        return True
     try:
         start_s, end_s = restaurant.open_hours.split("-")
         start_h = int(start_s.split(":")[0])
@@ -43,7 +46,7 @@ def restaurant_payload(
         "name": restaurant.name,
         "city": restaurant.city,
         "cuisine": restaurant.cuisine,
-        "description": restaurant.description,
+        "description": clean_untrusted_text(restaurant.description),
         "rating": restaurant.rating,
         "price_band": restaurant.price_band,
         "open_hours": restaurant.open_hours,
@@ -61,6 +64,7 @@ def search_restaurants(
     city: str | None = None,
     cuisine: str | None = None,
     veg_only: bool = False,
+    jain_only: bool = False,
     min_spice: int | None = None,
     max_price: int | None = None,
     min_rating: float | None = None,
@@ -94,12 +98,14 @@ def search_restaurants(
         dish_q = db.query(Dish).filter(Dish.restaurant_id == restaurant.id)
         if veg_only:
             dish_q = dish_q.filter(Dish.veg_type == "veg")
+        if jain_only:
+            dish_q = dish_q.filter(Dish.jain_friendly.is_(True))
         if min_spice is not None:
             dish_q = dish_q.filter(Dish.spice_level >= min_spice)
         if max_price is not None:
             dish_q = dish_q.filter(Dish.price <= max_price)
         dishes = dish_q.all()
-        if (veg_only or max_price is not None or min_spice is not None) and not dishes:
+        if (veg_only or jain_only or max_price is not None or min_spice is not None) and not dishes:
             continue
         prep = min((d.prep_minutes for d in dishes), default=20)
         payload = restaurant_payload(db, restaurant, user, prep, origin)
