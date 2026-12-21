@@ -134,6 +134,8 @@ def cancel_order(db: Session, user: User, order_id: str) -> dict:
 
 
 def order_payload(db: Session, order: Order) -> dict:
+    from ..models import Dish
+
     restaurant = db.get(Restaurant, order.restaurant_id)
     return {
         "order_id": order.id,
@@ -141,7 +143,15 @@ def order_payload(db: Session, order: Order) -> dict:
         "restaurant_id": order.restaurant_id,
         "restaurant_name": restaurant.name if restaurant else None,
         "items": [
-            {"dish_id": item.dish_id, "name": item.name, "price": item.price, "quantity": item.quantity}
+            {
+                "dish_id": item.dish_id,
+                "name": item.name,
+                "price": item.price,
+                "quantity": item.quantity,
+                "veg_type": (dish.veg_type if (dish := db.get(Dish, item.dish_id)) else None),
+                "jain_friendly": bool(dish.jain_friendly) if dish else None,
+                "allergens": list(dish.allergens or []) if dish else [],
+            }
             for item in order.items
         ],
         "subtotal": order.subtotal,

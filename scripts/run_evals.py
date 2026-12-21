@@ -53,7 +53,7 @@ async def stream_turn(client: httpx.AsyncClient, token: str, message: str, histo
         "/api/genie/chat",
         headers={"authorization": f"Bearer {token}"},
         json=payload,
-        timeout=180,
+        timeout=300,
     ) as response:
         if response.status_code != 200:
             result["error"] = f"http {response.status_code}"

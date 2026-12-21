@@ -12,7 +12,7 @@ from ..config import settings
 from .gemini import FALLBACK_MODEL, GeminiError, MODEL, stream_generate
 from .prompts import SYSTEM_PROMPT
 
-MAX_STEPS = 6
+MAX_STEPS = 9
 
 
 def trim_contents(contents: list[dict], keep: int = 16) -> list[dict]:
