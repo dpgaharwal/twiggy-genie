@@ -15,7 +15,7 @@ from .prompts import SYSTEM_PROMPT
 MAX_STEPS = 6
 
 
-def trim_contents(contents: list[dict], keep: int = 8) -> list[dict]:
+def trim_contents(contents: list[dict], keep: int = 16) -> list[dict]:
     """Keep recent turns, but never start in the middle of a tool exchange.
 
     Gemini rejects a function response that does not follow its function call, so the
@@ -25,7 +25,8 @@ def trim_contents(contents: list[dict], keep: int = 8) -> list[dict]:
     for index, part in enumerate(window):
         if part.get("role") == "user" and any("text" in piece for piece in part.get("parts", [])):
             return window[index:]
-    return [part for part in window if part.get("role") == "user"][-1:] or window
+    # Nothing safe to anchor on: drop the history rather than send a broken sequence.
+    return []
 
 TOOL_SPECS = [
     {
@@ -191,7 +192,7 @@ async def _run_with_session(mcp_url: str, token: str, contents: list[dict], api_
                     contents.append({"role": "model", "parts": [{"text": "".join(text_parts)}]})
                     yield {
                         "type": "done",
-                        "contents": trim_contents(contents),
+                        "contents": trim_contents(contents, keep=24),
                         "model": model_used,
                         "usage": usage,
                         "tool_calls": sum(1 for part in contents if isinstance(part, dict) and part.get("role") == "model"),

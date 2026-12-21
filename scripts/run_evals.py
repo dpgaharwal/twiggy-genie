@@ -171,16 +171,23 @@ async def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--base-url", default="http://localhost:8080")
     parser.add_argument("--limit", type=int, default=30)
+    parser.add_argument("--start", type=int, default=0, help="skip this many intents first")
     args = parser.parse_args()
 
-    intents = json.loads(DATA.read_text())[: args.limit]
+    everything = json.loads(DATA.read_text())
+    intents = everything[args.start : args.start + args.limit]
+    OUT_DIR.mkdir(exist_ok=True)
+    partial = OUT_DIR / "partial.jsonl"
     async with httpx.AsyncClient(base_url=args.base_url) as client:
         results = []
         for intent in intents:
             row = await run_intent(client, intent)
             results.append(row)
+            # Written as we go so a slow or interrupted run keeps what it finished.
+            with partial.open("a", encoding="utf-8") as handle:
+                handle.write(json.dumps(row) + "\n")
             mark = "ok " if row["success"] else "BAD"
-            print(f"{mark} #{row['id']:>2} {row['latency_s']:>6.1f}s tools={len(row['tool_calls'])} {row['text'][:58]}")
+            print(f"{mark} #{row['id']:>2} {row['latency_s']:>6.1f}s tools={len(row['tool_calls'])} {row['text'][:58]}", flush=True)
 
     successes = sum(1 for row in results if row["success"])
     latencies = sorted(row["latency_s"] for row in results)
@@ -189,6 +196,7 @@ async def main() -> None:
     summary = {
         "ran_at": datetime.now(timezone.utc).isoformat(),
         "base_url": args.base_url,
+        "start": args.start,
         "intents": len(results),
         "success": successes,
         "success_rate": round(successes / max(1, len(results)) * 100, 1),
