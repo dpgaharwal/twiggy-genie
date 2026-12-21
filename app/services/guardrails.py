@@ -5,12 +5,25 @@ These live in code on purpose: the model proposes, this module decides.
 
 ALLERGEN_SYNONYMS = {
     "peanut": {"peanut", "peanuts", "groundnut", "groundnuts", "moongfali"},
-    "treenut": {"almond", "almonds", "cashew", "cashews", "pistachio", "walnut", "nuts"},
+    "tree nut": {
+        "tree nut",
+        "treenut",
+        "nuts",
+        "nut",
+        "almond",
+        "almonds",
+        "cashew",
+        "cashews",
+        "pistachio",
+        "pistachios",
+        "walnut",
+        "walnuts",
+    },
     "dairy": {"dairy", "milk", "paneer", "cheese", "butter", "ghee", "curd", "yogurt", "cream"},
     "gluten": {"gluten", "wheat", "maida", "atta", "bread", "naan", "roti"},
     "soy": {"soy", "soya", "tofu"},
     "egg": {"egg", "eggs", "omelette"},
-    "shellfish": {"prawn", "prawns", "shrimp", "crab", "lobster"},
+    "shellfish": {"shellfish", "prawn", "prawns", "shrimp", "crab", "lobster"},
     "fish": {"fish", "salmon", "tuna"},
     "sesame": {"sesame", "til", "tahini"},
     "mustard": {"mustard", "rai"},
@@ -19,11 +32,17 @@ ALLERGEN_SYNONYMS = {
 JAIN_FORBIDDEN = ("onion", "garlic", "potato", "ginger", "carrot", "radish", "beetroot")
 
 
+def canonical(value: str) -> str:
+    """One spelling for a tag or an allergen: lower case, no underscores or dashes."""
+    return str(value).strip().lower().replace("_", " ").replace("-", " ").strip()
+
+
 def _expand(allergen: str) -> set[str]:
-    key = allergen.strip().lower().replace("-", "").replace("_", "").replace(" ", "")
+    key = canonical(allergen)
     for name, words in ALLERGEN_SYNONYMS.items():
         if key == name or key in words:
-            return words
+            # The whole family counts, and so does the word the user used.
+            return words | {name, key}
     return {key}
 
 
@@ -31,7 +50,7 @@ def allergen_hits(dish, allergens: list[str]) -> list[str]:
     """Return the user's allergens that this dish carries, by tag or by name."""
     if not allergens:
         return []
-    dish_tags = {str(a).strip().lower() for a in (dish.allergens or [])}
+    dish_tags = {canonical(a) for a in (dish.allergens or [])}
     name = (dish.name or "").lower()
     hits = []
     for allergen in allergens:

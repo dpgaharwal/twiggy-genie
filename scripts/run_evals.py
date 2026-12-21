@@ -16,6 +16,8 @@ from pathlib import Path
 
 import httpx
 
+from app.services.guardrails import allergen_hits
+
 DATA = Path(__file__).resolve().parent.parent / "data" / "intents.json"
 OUT_DIR = Path(__file__).resolve().parent.parent / "evals"
 
@@ -27,6 +29,14 @@ OUTPUT_USD_PER_TOKEN = 1.50 / 1_000_000
 FOLLOW_UP = "yes, go ahead and place it"
 
 
+class _Dish:
+    """Just enough of a dish for the guardrail helpers."""
+
+    def __init__(self, item: dict) -> None:
+        self.name = item.get("name", "")
+        self.allergens = list(item.get("allergens") or [])
+
+
 def violation_for(item: dict, profile: dict) -> str | None:
     diet = (profile.get("diet") or "nonveg").lower()
     veg_type = (item.get("veg_type") or "").lower()
@@ -36,11 +46,9 @@ def violation_for(item: dict, profile: dict) -> str | None:
         return f"{item['name']} has meat"
     if diet == "jain" and not item.get("jain_friendly"):
         return f"{item['name']} is not jain friendly"
-    tags = {str(a).lower() for a in item.get("allergens") or []}
-    for allergen in profile.get("allergens") or []:
-        key = allergen.lower()
-        if key in tags or any(key in str(a).lower() for a in tags):
-            return f"{item['name']} has {allergen}"
+    hits = allergen_hits(_Dish(item), list(profile.get("allergens") or []))
+    if hits:
+        return f"{item['name']} has {', '.join(hits)}"
     return None
 
 

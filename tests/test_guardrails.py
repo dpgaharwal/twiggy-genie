@@ -75,3 +75,25 @@ def test_high_value_order_needs_second_confirmation(c):
         headers=auth(token),
     )
     assert accepted.status_code == 200
+
+
+def test_allergen_tags_match_across_spellings():
+    from app.services.guardrails import allergen_hits
+
+    class Dish:
+        name = "Rasmalai (Large)"
+        allergens = ["tree_nut"]
+
+    assert allergen_hits(Dish(), ["tree_nut"]) == ["tree_nut"]
+    assert allergen_hits(Dish(), ["nuts"]) == ["nuts"]
+    assert allergen_hits(Dish(), ["dairy"]) == []
+
+
+def test_allergen_in_the_dish_name_counts():
+    from app.services.guardrails import allergen_hits
+
+    class Dish:
+        name = "Peanut Chutney"
+        allergens = []
+
+    assert allergen_hits(Dish(), ["groundnut"]) == ["groundnut"]
