@@ -1,6 +1,7 @@
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from ..config import CITY_CENTRES
 from ..models import Dish, Restaurant, User
 from .eta import delivery_eta, haversine_km
 
@@ -25,9 +26,17 @@ def cheapest_dish(db: Session, restaurant_id: str) -> int | None:
     return int(value) if value is not None else None
 
 
-def restaurant_payload(db: Session, restaurant: Restaurant, user: User | None, prep_minutes: int = 20) -> dict:
+def restaurant_payload(
+    db: Session,
+    restaurant: Restaurant,
+    user: User | None,
+    prep_minutes: int = 20,
+    origin: tuple[float, float] | None = None,
+) -> dict:
     distance = 0.0
-    if user is not None:
+    if origin is not None:
+        distance = haversine_km(restaurant.lat, restaurant.lng, origin[0], origin[1])
+    elif user is not None:
         distance = haversine_km(restaurant.lat, restaurant.lng, user.lat, user.lng)
     return {
         "id": restaurant.id,
@@ -70,6 +79,13 @@ def search_restaurants(
         q = q.filter(Restaurant.name.ilike(f"%{query}%"))
     rows = q.all()
 
+    # Searching another city measures from that city, not from where the user lives.
+    origin = None
+    if city and (user is None or city.lower() != (user.city or "").lower()):
+        origin = CITY_CENTRES.get(city) or CITY_CENTRES.get(city.title())
+    if origin is None and user is not None:
+        origin = (user.lat, user.lng)
+
     results = []
     for restaurant in rows:
         if open_now and not is_open_now(restaurant):
@@ -83,7 +99,7 @@ def search_restaurants(
         if (veg_only or max_price is not None) and not dishes:
             continue
         prep = min((d.prep_minutes for d in dishes), default=20)
-        payload = restaurant_payload(db, restaurant, user, prep)
+        payload = restaurant_payload(db, restaurant, user, prep, origin)
         if max_eta is not None and payload["eta_minutes"] > max_eta:
             continue
         results.append(payload)

@@ -58,6 +58,7 @@ app.include_router(orders.router)
 app.mount("/mcp", mcp_app())
 
 
+@app.get("/health")
 @app.get("/healthz")
 def healthz():
     return {"status": "ok", "service": "twiggy-commerce"}
