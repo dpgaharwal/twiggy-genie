@@ -1,7 +1,10 @@
 from contextlib import asynccontextmanager
 
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from .api import auth, cart, eval_token, genie, orders, restaurants
 from .db import Base, engine
@@ -59,17 +62,12 @@ app.include_router(genie.router)
 app.mount("/mcp", mcp_app())
 
 
-@app.get("/")
-def root():
-    return {
-        "service": "twiggy-commerce",
-        "docs": "/docs",
-        "health": "/health",
-        "mcp": "/mcp",
-    }
-
-
 @app.get("/health")
 @app.get("/healthz")
 def healthz():
     return {"status": "ok", "service": "twiggy-commerce"}
+
+# The Genie UI. Built by Vite into app/static; skipped when it has not been built.
+STATIC_DIR = Path(__file__).parent / "static"
+if STATIC_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="web")
