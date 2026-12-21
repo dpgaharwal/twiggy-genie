@@ -10,11 +10,14 @@ import argparse
 import asyncio
 import json
 import statistics
+import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 
 import httpx
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.services.guardrails import allergen_hits
 
