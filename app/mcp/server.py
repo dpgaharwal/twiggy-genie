@@ -4,6 +4,7 @@ from contextvars import ContextVar
 
 from fastapi import HTTPException
 from mcp.server.fastmcp import FastMCP
+from mcp.server.transport_security import TransportSecuritySettings
 from starlette.responses import JSONResponse
 
 from ..db import SessionLocal
@@ -22,6 +23,8 @@ mcp = FastMCP(
     stateless_http=True,
     json_response=True,
     streamable_http_path="/",
+    # Hosted behind Cloud Run, so the SDK's localhost-only host check has to go.
+    transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
 )
 
 
