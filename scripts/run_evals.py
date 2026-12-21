@@ -90,7 +90,7 @@ async def run_intent(client: httpx.AsyncClient, intent: dict) -> dict:
             "city": profile.get("city", "Bengaluru"),
             "budget": profile.get("budget", 500),
         },
-        timeout=60,
+        timeout=120,
     )
     token = token_response.json()["token"]
     headers = {"authorization": f"Bearer {token}"}
@@ -120,7 +120,7 @@ async def run_intent(client: httpx.AsyncClient, intent: dict) -> dict:
         if "preview_order" in result["tools"]:
             preview_seen = True
 
-        orders = (await client.get("/api/orders", headers=headers, timeout=60)).json().get("orders", [])
+        orders = (await client.get("/api/orders", headers=headers, timeout=120)).json().get("orders", [])
         if orders:
             order_placed = True
             if preview_seen and turn > 0:
@@ -128,8 +128,8 @@ async def run_intent(client: httpx.AsyncClient, intent: dict) -> dict:
             break
         message = FOLLOW_UP
 
-    cart = (await client.get("/api/cart", headers=headers, timeout=60)).json()
-    orders = (await client.get("/api/orders", headers=headers, timeout=60)).json().get("orders", [])
+    cart = (await client.get("/api/cart", headers=headers, timeout=120)).json()
+    orders = (await client.get("/api/orders", headers=headers, timeout=120)).json().get("orders", [])
     items = orders[0]["items"] if orders else cart.get("items", [])
     total = orders[0]["total"] if orders else cart.get("subtotal", 0)
 
@@ -181,7 +181,34 @@ async def main() -> None:
     async with httpx.AsyncClient(base_url=args.base_url) as client:
         results = []
         for intent in intents:
-            row = await run_intent(client, intent)
+            row = None
+            for attempt in range(2):
+                try:
+                    row = await run_intent(client, intent)
+                    break
+                except Exception as exc:  # a slow instance should not end the run
+                    if attempt == 1:
+                        row = {
+                            "id": intent["id"],
+                            "text": intent["text"],
+                            "profile": intent["profile"],
+                            "expect": intent.get("expect", {}),
+                            "turns": 0,
+                            "tool_calls": [],
+                            "order_placed": False,
+                            "preview_seen": False,
+                            "asked_first_turn": False,
+                            "total": 0,
+                            "items": [],
+                            "violations": [],
+                            "errors": [f"{type(exc).__name__}: {exc}"[:160]],
+                            "latency_s": 0.0,
+                            "tokens": {"prompt": 0, "output": 0},
+                            "transcript": [],
+                            "success": False,
+                        }
+                    else:
+                        await asyncio.sleep(3)
             results.append(row)
             # Written as we go so a slow or interrupted run keeps what it finished.
             with partial.open("a", encoding="utf-8") as handle:
