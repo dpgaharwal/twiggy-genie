@@ -29,14 +29,21 @@ async def chat(
     token = auth.split(" ", 1)[1].strip() if auth.lower().startswith("bearer ") else ""
     if not token:
         raise HTTPException(401, "missing bearer token")
-    base_url = str(request.base_url)
+    # Behind Cloud Run the request arrives as http; the app has to call itself over https.
+    proto = request.headers.get("x-forwarded-proto") or request.url.scheme
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
+    base_url = f"{proto}://{host}"
 
     async def events():
         try:
             async for event in run_turn(body.message, body.history, token, base_url):
                 yield f"data: {json.dumps(event)}\n\n"
         except Exception as exc:  # keep the stream honest instead of dying silently
-            yield f"data: {json.dumps({'type': 'error', 'message': str(exc)[:200]})}\n\n"
+            message = str(exc)
+            nested = getattr(exc, "exceptions", None)
+            if nested:
+                message = str(nested[0])
+            yield f"data: {json.dumps({'type': 'error', 'message': message[:200]})}\n\n"
         finally:
             cart = cart_service.cart_payload(db, cart_service.get_open_cart(db, user))
             yield f"data: {json.dumps({'type': 'cart', 'cart': cart})}\n\n"
