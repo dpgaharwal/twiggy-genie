@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .api import auth, cart, eval_token, orders, restaurants
 from .db import Base, engine
+from .mcp.server import mcp, mcp_app
 from .seed import seed_if_empty
 
 
@@ -12,7 +13,8 @@ from .seed import seed_if_empty
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
     seed_if_empty()
-    yield
+    async with mcp.session_manager.run():
+        yield
 
 
 app = FastAPI(
@@ -21,6 +23,22 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan,
 )
+
+class MCPPathNormalizer:
+    """MCP clients post to /mcp; the mounted app wants the trailing slash."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and scope.get("path") == "/mcp":
+            scope = dict(scope)
+            scope["path"] = "/mcp/"
+            scope["raw_path"] = b"/mcp/"
+        await self.app(scope, receive, send)
+
+
+app.add_middleware(MCPPathNormalizer)
 
 app.add_middleware(
     CORSMiddleware,
@@ -35,6 +53,9 @@ app.include_router(eval_token.router)
 app.include_router(restaurants.router)
 app.include_router(cart.router)
 app.include_router(orders.router)
+
+# The MCP server lives at /mcp, on the same process and the same database.
+app.mount("/mcp", mcp_app())
 
 
 @app.get("/healthz")

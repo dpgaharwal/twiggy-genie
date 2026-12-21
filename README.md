@@ -16,9 +16,9 @@ Three pieces, one repo:
 | --- | --- |
 | Commerce API: auth, profile, eval token | done |
 | Commerce API: search, menu, cart, order flow | done |
-| MCP server | not started |
+| MCP server: eight tools on /mcp with per-user auth | done |
 | Genie web agent | not started |
-| Guardrail checks | partial (allergen, diet, Jain in the cart path) |
+| Guardrail checks | partial (allergen, diet and Jain checks in code on every add) |
 | Eval script | not started |
 
 ## Local setup
@@ -54,6 +54,36 @@ curl -s -X POST http://localhost:8080/api/eval/token \
 That returns `{"token": "...", "user_id": "..."}`. Use it as `Authorization: Bearer <token>`.
 
 Normal signup and login live at `POST /api/auth/signup` and `POST /api/auth/login`.
+
+## MCP server
+
+The MCP endpoint is `/mcp` on the same host as the API, Streamable HTTP, stateless. Every request
+needs `Authorization: Bearer <token>`, and the token decides which user the tools act for.
+
+Tools, exactly these names: `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`,
+`preview_order`, `place_order`, `track_order`, `cancel_order`.
+
+`preview_order` returns a `confirmation_id` that expires in ten minutes and works once.
+`place_order` refuses to run without a valid one, whatever the caller claims.
+
+Claude Desktop or Cursor config:
+
+```json
+{
+  "mcpServers": {
+    "twiggy": {
+      "url": "http://localhost:8080/mcp",
+      "headers": { "Authorization": "Bearer <token from /api/eval/token>" }
+    }
+  }
+}
+```
+
+Quick check against a running server:
+
+```bash
+python scripts/smoke_mcp.py http://localhost:8080
+```
 
 ## API
 
