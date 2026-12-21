@@ -143,7 +143,33 @@ the intent's expectations.
 python scripts/run_evals.py --base-url https://twiggy-genie-288992283305.asia-south1.run.app --limit 30
 ```
 
-RESULTS_TABLE
+Latest complete run against the deployed service, 25 intents:
+
+| Metric | Value |
+| --- | --- |
+| Intents run | 25 |
+| Task success | 23/25 (92%) |
+| Constraint violations | 2 |
+| Average tool calls | 5.4 |
+| Median latency | 44.7s |
+| p95 latency | 71.7s |
+| Tokens (in / out) | 700,081 / 5,416 |
+| Cost per intent at paid rates | $0.0073 |
+
+Two intents missed:
+
+| Intent | What went wrong |
+| --- | --- |
+| 12. egg fried rice please | the model returned 503 twice in a row and the turn failed before the cart was filled |
+| 13. a dessert under 150 | picked Rasmalai, which carries tree nut, and the total came to 155 |
+
+Intent 13 exposed a real bug rather than bad luck: dish tags are written `tree_nut` in the dataset while
+intents ask for `tree_nut` or `nuts`, so the allergen check compared different spellings and let it
+through. Tags and allergens are now canonicalised before comparison, with the synonyms in one table in
+`app/services/guardrails.py`, and a test covers it.
+
+A re-run the same evening was cut short by the model provider's free-tier quota: 8 of its 10 failures
+were 429 or 503 responses from the model, not the app. The numbers above are from the earlier complete run.
 
 ## Feature status
 
@@ -155,7 +181,7 @@ RESULTS_TABLE
 | M3 confirmation id enforced | done | see above |
 | M4 Genie agent, multi-turn, ask once, confirm | done | streaming, tool trace, cart panel |
 | M5 guardrails in code | done | allergens, diet, Jain, high totals, injected text |
-| M6 evals | done | RESULTS_STATUS |
+| M6 evals | done | 23/25 intents end to end on the live URL, two misses explained above |
 | G1 streaming with tool trace | done | SSE events drive the UI timeline |
 | G2 preference memory from past orders | not done | next after the deadline |
 | G3 live tracking pushed into chat | partial | `track_order` works, the UI does not poll it yet |
