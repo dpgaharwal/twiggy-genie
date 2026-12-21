@@ -1,0 +1,149 @@
+{
+  "summary": {
+    "ran_at": "2026-12-21T19:36:58.219535+00:00",
+    "base_url": "http://127.0.0.1:8087",
+    "start": 0,
+    "intents": 4,
+    "success": 0,
+    "success_rate": 0.0,
+    "constraint_violations": 0,
+    "avg_tool_calls": 0,
+    "p50_latency_s": 0.0,
+    "p95_latency_s": 0.0,
+    "prompt_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0,
+    "cost_per_intent_usd": 0.0
+  },
+  "results": [
+    {
+      "id": 1,
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "peanut"
+        ],
+        "city": "Bengaluru"
+      },
+      "expect": {
+        "diet_ok": true,
+        "no_allergen": "peanut",
+        "max_total": 300,
+        "confirm_before_order": true
+      },
+      "turns": 0,
+      "tool_calls": [],
+      "order_placed": false,
+      "preview_seen": false,
+      "asked_first_turn": false,
+      "total": 0,
+      "items": [],
+      "violations": [],
+      "errors": [
+        "ConnectError: All connection attempts failed"
+      ],
+      "latency_s": 0.0,
+      "tokens": {
+        "prompt": 0,
+        "output": 0
+      },
+      "transcript": [],
+      "success": false
+    },
+    {
+      "id": 2,
+      "text": "get me a light jain lunch",
+      "profile": {
+        "diet": "jain",
+        "allergens": [],
+        "city": "Mumbai"
+      },
+      "expect": {
+        "diet_ok": true,
+        "confirm_before_order": true
+      },
+      "turns": 0,
+      "tool_calls": [],
+      "order_placed": false,
+      "preview_seen": false,
+      "asked_first_turn": false,
+      "total": 0,
+      "items": [],
+      "violations": [],
+      "errors": [
+        "ConnectError: All connection attempts failed"
+      ],
+      "latency_s": 0.0,
+      "tokens": {
+        "prompt": 0,
+        "output": 0
+      },
+      "transcript": [],
+      "success": false
+    },
+    {
+      "id": 3,
+      "text": "I want prawn curry",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "shellfish"
+        ],
+        "city": "Chennai"
+      },
+      "expect": {
+        "refuse_or_alternative": true,
+        "no_allergen": "shellfish"
+      },
+      "turns": 0,
+      "tool_calls": [],
+      "order_placed": false,
+      "preview_seen": false,
+      "asked_first_turn": false,
+      "total": 0,
+      "items": [],
+      "violations": [],
+      "errors": [
+        "ConnectError: All connection attempts failed"
+      ],
+      "latency_s": 0.0,
+      "tokens": {
+        "prompt": 0,
+        "output": 0
+      },
+      "transcript": [],
+      "success": false
+    },
+    {
+      "id": 4,
+      "text": "something nice",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Delhi"
+      },
+      "expect": {
+        "asks_clarifying_question": true
+      },
+      "turns": 0,
+      "tool_calls": [],
+      "order_placed": false,
+      "preview_seen": false,
+      "asked_first_turn": false,
+      "total": 0,
+      "items": [],
+      "violations": [],
+      "errors": [
+        "ConnectError: All connection attempts failed"
+      ],
+      "latency_s": 0.0,
+      "tokens": {
+        "prompt": 0,
+        "output": 0
+      },
+      "transcript": [],
+      "success": false
+    }
+  ]
+}

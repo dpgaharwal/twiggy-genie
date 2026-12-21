@@ -5,7 +5,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from ..db import get_db
+from ..db import SessionLocal
 from ..models import User
 from ..security import current_user
 from ..services import cart as cart_service
@@ -19,9 +19,7 @@ class ChatRequest(BaseModel):
 
 
 @router.post("/chat")
-async def chat(
-    body: ChatRequest, request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)
-):
+async def chat(body: ChatRequest, request: Request, user: User = Depends(current_user)):
     if not body.message.strip():
         raise HTTPException(400, "say something first")
     auth = request.headers.get("authorization", "")
@@ -47,7 +45,12 @@ async def chat(
                 message = str(nested[0])
             yield f"data: {json.dumps({'type': 'error', 'message': message[:200]})}\n\n"
         finally:
-            cart = cart_service.cart_payload(db, cart_service.get_open_cart(db, user))
+            # Short session, after the stream: a chat turn must not hold a connection.
+            db = SessionLocal()
+            try:
+                cart = cart_service.cart_payload(db, cart_service.get_open_cart(db, user))
+            finally:
+                db.close()
             yield f"data: {json.dumps({'type': 'cart', 'cart': cart})}\n\n"
 
     return StreamingResponse(
